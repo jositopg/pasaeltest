@@ -1,4 +1,4 @@
-# Oposición
+# Pasa el test
 
 Banco común de preguntas tipo test. El creador da de alta cada oposición y sus temas, con las reglas de ese examen. Quien tenga la app añade preguntas a esos temas y se examina.
 

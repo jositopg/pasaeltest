@@ -1,6 +1,6 @@
 {
-  "name": "Oposición",
-  "short_name": "Oposición",
+  "name": "Pasa el test",
+  "short_name": "Pasa el test",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f3efe6",

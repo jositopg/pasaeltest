@@ -4,7 +4,7 @@ export function Marca({ accion }: { accion?: ReactNode }) {
   return (
     <div className="marca">
       <a href="#/">
-        <strong>Oposición</strong>
+        <strong>Pasa el test</strong>
       </a>
       {accion ?? <span>Tests</span>}
     </div>
