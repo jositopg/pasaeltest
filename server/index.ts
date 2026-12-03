@@ -4,14 +4,14 @@ import { extname, join, normalize, resolve } from 'node:path'
 import { crearApp } from './app.ts'
 import { cargarEnv } from './env.ts'
 import { desdeNodo, escribir } from './nodo.ts'
+import { baseLocal } from './local.ts'
 
 cargarEnv()
 
 const dist = resolve('dist')
-const app = crearApp({
-  archivo: process.env.OPOSICION_DB || 'data/oposicion.sqlite',
-  clave: process.env.CLAVE_CREADOR || '',
-})
+const { base, donde } = baseLocal(process.env.DATABASE_URL)
+const app = crearApp({ base, clave: process.env.CLAVE_CREADOR || '' })
+console.log(`Banco de preguntas: ${donde}`)
 const puerto = Number(process.env.PORT) || 4173
 
 const tipos: Record<string, string> = {

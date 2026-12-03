@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { resolve } from 'node:path'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { crearApp, type App } from './server/app.ts'
+import { baseLocal } from './server/local.ts'
 import { desdeNodo, escribir } from './server/nodo.ts'
 
 function apiOposicion(): Plugin {
@@ -19,13 +19,15 @@ function apiOposicion(): Plugin {
 
 function appDe(mode: string, root: string): App {
   const env = loadEnv(mode, root, '')
-  const archivo = resolve(root, process.env.OPOSICION_DB || env.OPOSICION_DB || 'data/oposicion.sqlite')
+  const url = process.env.DATABASE_URL || env.DATABASE_URL || ''
   const clave = process.env.CLAVE_CREADOR || env.CLAVE_CREADOR || ''
-  const firma = `${archivo}\0${clave}`
+  const firma = `${url}\0${clave}`
   const globalApp = globalThis as typeof globalThis & { __oposicion?: { firma: string; app: App } }
   if (globalApp.__oposicion?.firma === firma) return globalApp.__oposicion.app
-  globalApp.__oposicion?.app.close()
-  const app = crearApp({ archivo, clave })
+  void globalApp.__oposicion?.app.close()
+  const { base, donde } = baseLocal(url || undefined, root)
+  console.log(`Banco de preguntas: ${donde}`)
+  const app = crearApp({ base, clave })
   globalApp.__oposicion = { firma, app }
   return app
 }

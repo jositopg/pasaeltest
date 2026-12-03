@@ -1,17 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { crearApp, type App } from './app.ts'
+import { basePglite } from './base-pglite.ts'
 
 const CLAVE = 'clave-de-prueba'
 
 let app: App | null = null
 
-afterEach(() => {
-  app?.close()
+afterEach(async () => {
+  await app?.close()
   app = null
 })
 
 function banco(): App {
-  app = crearApp({ archivo: ':memory:', clave: CLAVE })
+  app = crearApp({ base: basePglite(), clave: CLAVE })
   return app
 }
 
@@ -123,6 +124,21 @@ describe('preguntas', () => {
     }
     expect((await pedir('/api/preguntas', { cuerpo })).estado).toBe(201)
     expect((await pedir('/api/preguntas', { cuerpo })).estado).toBe(409)
+  })
+})
+
+describe('errores de regla', () => {
+  it('un nombre repetido da 409 y no un error interno', async () => {
+    banco()
+    const cuerpo = { nombre: 'Repetida', preguntasExamen: 10, numOpciones: 4, malasPorBuena: 3 }
+    expect((await pedir('/api/oposiciones', { clave: CLAVE, cuerpo })).estado).toBe(201)
+    expect((await pedir('/api/oposiciones', { clave: CLAVE, cuerpo })).estado).toBe(409)
+  })
+
+  it('en Vercel la puerta llega como /api/acceso', async () => {
+    banco()
+    expect((await pedir('/api/acceso', { clave: CLAVE })).estado).toBe(200)
+    expect((await pedir('/api/acceso')).estado).toBe(401)
   })
 })
 

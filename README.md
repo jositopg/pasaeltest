@@ -13,16 +13,20 @@ npm test
 npm run dev
 ```
 
-La app queda en `http://localhost:5173`. El banco es el archivo `data/oposicion.sqlite` de este servidor: quien abra esa dirección ve las mismas oposiciones, temas y preguntas.
+La app queda en `http://localhost:5173`. En local, el banco es un Postgres embebido en `data/pglite` (no hay que instalar nada). Si pones `DATABASE_URL` en `.env`, usa esa base (por ejemplo, la de Supabase).
 
 La clave de creador está en `.env`, en `CLAVE_CREADOR`. En la app, entra en Creador y pégala en el aparato desde el que vas a dar de alta oposiciones. Si cambias la clave, reinicia el servidor.
 
-Para servir la build:
+## Publicación
 
-```bash
-npm run build
-npm start
-```
+La app se publica en Vercel y el banco vive en Supabase (Postgres).
+
+- `npm run build:vercel` genera `.vercel/output`: la web estática y una sola función que atiende `/api/*` y `/acceso`.
+- En Vercel hacen falta dos variables: `DATABASE_URL` (cadena del «Transaction pooler» de Supabase, puerto 6543) y `CLAVE_CREADOR`.
+- Las tablas se crean solas en la primera petición.
+- Cada `git push` a `main` publica una versión nueva.
+
+Para servir la build en un servidor propio: `npm run build && npm start`.
 
 ## Reglas de cada oposición
 

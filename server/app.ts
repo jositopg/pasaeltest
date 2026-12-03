@@ -1,6 +1,4 @@
 import { timingSafeEqual } from 'node:crypto'
-import { resolve } from 'node:path'
-import type { DatabaseSync } from 'node:sqlite'
 import {
   LIMITES,
   leerCorrectaExterna,
@@ -10,8 +8,9 @@ import {
   validarBorrador,
   type Borrador,
 } from '../src/modelo.ts'
+import type { Base } from './base.ts'
 import {
-  abrirBase,
+  ESQUEMA,
   actualizarOposicion,
   anadirPreguntas,
   borrarOposicion,
@@ -30,28 +29,45 @@ import {
 
 export type App = {
   fetch(request: Request): Promise<Response>
-  close(): void
+  close(): Promise<void>
 }
 
 const COMO_ANADIR =
   'POST /acceso con temaId (o con oposicion y tema, por nombre) y preguntas. Cada pregunta lleva enunciado, opciones y correcta. correcta es la letra (A, B, C…) o un número desde 1. opciones debe tener exactamente numOpciones textos. Como máximo 40 preguntas por envío.'
 
-export function crearApp(opciones: { archivo: string; clave: string }): App {
-  const archivo = opciones.archivo === ':memory:' ? opciones.archivo : resolve(opciones.archivo)
-  const db = abrirBase(archivo)
+export function crearApp(opciones: { base: Base; clave: string }): App {
+  const db = opciones.base
+  // Se crea una vez por instancia. Si falla (p. ej. la base no responde), se reintenta en la siguiente petición.
+  let listo: Promise<void> | null = null
+  const preparar = () => {
+    listo ??= db.guion(ESQUEMA).catch((error: unknown) => {
+      listo = null
+      throw error
+    })
+    return listo
+  }
   return {
-    fetch: (request) => atender(db, opciones.clave, request),
-    close: () => db.close(),
+    async fetch(request) {
+      try {
+        await preparar()
+      } catch (error) {
+        console.error(error)
+        return json({ error: 'La base de datos no responde. Prueba en un momento.' }, 503)
+      }
+      return atender(db, opciones.clave, request)
+    },
+    close: () => db.cerrar(),
   }
 }
 
-async function atender(db: DatabaseSync, clave: string, request: Request): Promise<Response> {
+async function atender(db: Base, clave: string, request: Request): Promise<Response> {
   const url = new URL(request.url)
   const partes = url.pathname.split('/').filter(Boolean)
   try {
-    if (partes[0] === 'acceso') return acceso(db, clave, request)
+    // En Vercel, /acceso llega también como /api/acceso.
+    if (partes[0] === 'acceso' || (partes[0] === 'api' && partes[1] === 'acceso')) return await acceso(db, clave, request)
     if (partes[0] !== 'api') return json({ error: 'No encuentro eso.' }, 404)
-    return api(db, clave, request, partes.slice(1))
+    return await api(db, clave, request, partes.slice(1))
   } catch (error) {
     const mensaje = error instanceof Error ? error.message : ''
     const estado = estadoDeRegla(mensaje)
@@ -63,26 +79,26 @@ async function atender(db: DatabaseSync, clave: string, request: Request): Promi
   }
 }
 
-async function api(db: DatabaseSync, clave: string, request: Request, partes: string[]): Promise<Response> {
+async function api(db: Base, clave: string, request: Request, partes: string[]): Promise<Response> {
   const [recurso, id, extra] = partes
   if (request.method === 'GET' && recurso === 'oposiciones' && !id) {
-    return json(listarOposiciones(db))
+    return json(await listarOposiciones(db))
   }
   if (request.method === 'GET' && recurso === 'oposiciones' && id && !extra) {
-    const oposicion = obtenerOposicion(db, id)
+    const oposicion = await obtenerOposicion(db, id)
     if (!oposicion) return json({ error: 'No encuentro esa oposición.' }, 404)
     const { temasLista, ...resto } = oposicion
     return json({ ...resto, temas: temasLista })
   }
   if (request.method === 'GET' && recurso === 'oposiciones' && id && extra === 'preguntas') {
-    if (!obtenerOposicion(db, id)) return json({ error: 'No encuentro esa oposición.' }, 404)
-    return json(listarPreguntas(db, { oposicionId: id }))
+    if (!await obtenerOposicion(db, id)) return json({ error: 'No encuentro esa oposición.' }, 404)
+    return json(await listarPreguntas(db, { oposicionId: id }))
   }
   if (request.method === 'GET' && recurso === 'temas' && id && !extra) {
-    const tema = obtenerTema(db, id)
+    const tema = await obtenerTema(db, id)
     if (!tema) return json({ error: 'No encuentro ese tema.' }, 404)
     const { oposicion, ...resto } = tema
-    return json({ ...resto, oposicion, preguntas: listarPreguntas(db, { temaId: id }) })
+    return json({ ...resto, oposicion, preguntas: await listarPreguntas(db, { temaId: id }) })
   }
   if (request.method === 'POST' && recurso === 'creador' && !id) {
     const cuerpo = await leerCuerpo(request)
@@ -94,19 +110,19 @@ async function api(db: DatabaseSync, clave: string, request: Request, partes: st
   if (request.method === 'POST' && recurso === 'preguntas' && !id) {
     const cuerpo = (await leerCuerpo(request)) as Record<string, unknown>
     const temaId = typeof cuerpo.temaId === 'string' ? cuerpo.temaId : ''
-    const tema = obtenerTema(db, temaId)
+    const tema = await obtenerTema(db, temaId)
     if (!tema) return json({ error: 'No encuentro ese tema.' }, 404)
     const correcta = leerIndice(cuerpo.correcta, tema.oposicion.numOpciones)
     const borrador = validarBorrador(cuerpo, tema.oposicion.numOpciones, correcta)
     if (!borrador.ok) return json({ error: borrador.motivo }, 400)
-    const alta = anadirPreguntas(db, temaId, [borrador.valor], 'web')
+    const alta = await anadirPreguntas(db, temaId, [borrador.valor], 'web')
     if (alta.duplicadas > 0) return json({ error: 'Esa pregunta ya está en el tema.' }, 409)
-    const creada = listarPreguntas(db, { temaId }).find((pregunta) => pregunta.id === alta.ids[0])
+    const creada = (await listarPreguntas(db, { temaId })).find((pregunta) => pregunta.id === alta.ids[0])
     return json(creada, 201)
   }
 
   if (request.method === 'POST' && recurso === 'temas' && id && extra === 'preguntas') {
-    const tema = obtenerTema(db, id)
+    const tema = await obtenerTema(db, id)
     if (!tema) return json({ error: 'No encuentro ese tema.' }, 404)
     const cuerpo = (await leerCuerpo(request)) as Record<string, unknown>
     if (!Array.isArray(cuerpo.preguntas)) return json({ error: 'Las preguntas tienen que ser una lista.' }, 400)
@@ -123,7 +139,7 @@ async function api(db: DatabaseSync, clave: string, request: Request, partes: st
       if (borrador.ok) validas.push(borrador.valor)
       else rechazadas.push({ enunciado: String(fila.enunciado ?? '').slice(0, 180), motivo: borrador.motivo })
     }
-    const alta = anadirPreguntas(db, tema.id, validas, 'web', rechazadas)
+    const alta = await anadirPreguntas(db, tema.id, validas, 'web', rechazadas)
     return json(alta, alta.anadidas > 0 ? 201 : 200)
   }
 
@@ -131,16 +147,16 @@ async function api(db: DatabaseSync, clave: string, request: Request, partes: st
 
   if (request.method === 'POST' && recurso === 'oposiciones' && !id) {
     const datos = await leerOposicion(request)
-    return json(crearOposicion(db, datos), 201)
+    return json(await crearOposicion(db, datos), 201)
   }
   if (request.method === 'PATCH' && recurso === 'oposiciones' && id) {
     const datos = await leerOposicion(request)
-    const actualizada = actualizarOposicion(db, id, datos)
+    const actualizada = await actualizarOposicion(db, id, datos)
     if (!actualizada) return json({ error: 'No encuentro esa oposición.' }, 404)
     return json(actualizada)
   }
   if (request.method === 'DELETE' && recurso === 'oposiciones' && id) {
-    if (!borrarOposicion(db, id)) return json({ error: 'No encuentro esa oposición.' }, 404)
+    if (!await borrarOposicion(db, id)) return json({ error: 'No encuentro esa oposición.' }, 404)
     return json({ ok: true })
   }
   if (request.method === 'POST' && recurso === 'temas' && !id) {
@@ -148,45 +164,47 @@ async function api(db: DatabaseSync, clave: string, request: Request, partes: st
     const oposicionId = typeof cuerpo.oposicionId === 'string' ? cuerpo.oposicionId : ''
     const nombre = leerNombre(cuerpo.nombre, LIMITES.temaMax)
     if (!nombre) return json({ error: 'Pon un nombre de tema.' }, 400)
-    return json(crearTema(db, oposicionId, nombre), 201)
+    return json(await crearTema(db, oposicionId, nombre), 201)
   }
   if (request.method === 'PATCH' && recurso === 'temas' && id) {
     const cuerpo = (await leerCuerpo(request)) as Record<string, unknown>
     const nombre = leerNombre(cuerpo.nombre, LIMITES.temaMax)
     if (!nombre) return json({ error: 'Pon un nombre de tema.' }, 400)
-    const tema = renombrarTema(db, id, nombre)
+    const tema = await renombrarTema(db, id, nombre)
     if (!tema) return json({ error: 'No encuentro ese tema.' }, 404)
     return json(tema)
   }
   if (request.method === 'DELETE' && recurso === 'temas' && id) {
-    if (!borrarTema(db, id)) return json({ error: 'No encuentro ese tema.' }, 404)
+    if (!await borrarTema(db, id)) return json({ error: 'No encuentro ese tema.' }, 404)
     return json({ ok: true })
   }
   if (request.method === 'DELETE' && recurso === 'preguntas' && id) {
-    if (!borrarPregunta(db, id)) return json({ error: 'No encuentro esa pregunta.' }, 404)
+    if (!await borrarPregunta(db, id)) return json({ error: 'No encuentro esa pregunta.' }, 404)
     return json({ ok: true })
   }
   return json({ error: 'No encuentro eso.' }, 404)
 }
 
-async function acceso(db: DatabaseSync, clave: string, request: Request): Promise<Response> {
+async function acceso(db: Base, clave: string, request: Request): Promise<Response> {
   if (!exigeClave(request, clave)) return json({ error: 'Hace falta la clave de creador.' }, 401)
   if (request.method === 'GET') {
-    const oposiciones = listarOposiciones(db).map((oposicion) => ({
-      ...oposicion,
-      temas: listarTemas(db, oposicion.id).map((tema) => ({
-        id: tema.id,
-        nombre: tema.nombre,
-        preguntas: tema.preguntas,
+    const oposiciones = await Promise.all(
+      (await listarOposiciones(db)).map(async (oposicion) => ({
+        ...oposicion,
+        temas: (await listarTemas(db, oposicion.id)).map((tema) => ({
+          id: tema.id,
+          nombre: tema.nombre,
+          preguntas: tema.preguntas,
+        })),
       })),
-    }))
+    )
     return json({ comoAnadir: COMO_ANADIR, oposiciones })
   }
   if (request.method !== 'POST') return json({ error: 'No encuentro eso.' }, 404)
 
   const cuerpo = (await leerCuerpo(request)) as Record<string, unknown>
   const temaId = await resolverTema(db, cuerpo)
-  const tema = obtenerTema(db, temaId)
+  const tema = await obtenerTema(db, temaId)
   if (!tema) return json({ error: 'No encuentro ese tema.' }, 404)
   if (!Array.isArray(cuerpo.preguntas)) return json({ error: 'Las preguntas tienen que ser una lista.' }, 400)
   if (cuerpo.preguntas.length === 0) return json({ error: 'No viene ninguna pregunta.' }, 400)
@@ -204,16 +222,16 @@ async function acceso(db: DatabaseSync, clave: string, request: Request): Promis
     if (!borrador.ok) rechazadas.push({ enunciado: enunciado.slice(0, 180), motivo: borrador.motivo })
     else validas.push(borrador.valor)
   })
-  const alta = anadirPreguntas(db, tema.id, validas, 'acceso', rechazadas)
+  const alta = await anadirPreguntas(db, tema.id, validas, 'acceso', rechazadas)
   return json(alta, alta.anadidas > 0 ? 201 : 200)
 }
 
-async function resolverTema(db: DatabaseSync, cuerpo: Record<string, unknown>): Promise<string> {
+async function resolverTema(db: Base, cuerpo: Record<string, unknown>): Promise<string> {
   if (typeof cuerpo.temaId === 'string' && cuerpo.temaId) return cuerpo.temaId
   const oposicion = typeof cuerpo.oposicion === 'string' ? cuerpo.oposicion : ''
   const tema = typeof cuerpo.tema === 'string' ? cuerpo.tema : ''
   if (!oposicion || !tema) throw new Error('Indica temaId, o el nombre de la oposición y del tema.')
-  const encontrado = buscarTema(db, oposicion, tema)
+  const encontrado = await buscarTema(db, oposicion, tema)
   if (!encontrado) throw new Error('No encuentro ese tema. Pide GET /acceso para ver los identificadores.')
   return encontrado.id
 }
