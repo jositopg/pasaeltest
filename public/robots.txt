@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /acceso
+Sitemap: https://pasa-el-test.vercel.app/sitemap.xml

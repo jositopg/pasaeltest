@@ -386,3 +386,19 @@ details pre {
     border-top: 0;
   }
 }
+
+.pie-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--linea);
+  font-size: 0.85rem;
+  color: var(--suave);
+}
+.pie-legal a { color: inherit; }
+.legal h2 { margin-top: 1.6rem; }
+.legal ul { padding-left: 1.2rem; line-height: 1.45; }
+.legal li { margin-bottom: 0.35rem; }
+.legal a { overflow-wrap: anywhere; }
