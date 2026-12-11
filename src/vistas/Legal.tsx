@@ -38,7 +38,6 @@ function AvisoLegal() {
       </p>
       <ul>
         <li>Titular: {TITULAR.nombre}</li>
-        <li>NIF: {TITULAR.nif}</li>
         <li>Domicilio: {TITULAR.domicilio}</li>
         <li>
           Correo: <Correo />
@@ -90,7 +89,7 @@ function Privacidad() {
     <>
       <h2>Responsable</h2>
       <p>
-        {TITULAR.nombre}, NIF {TITULAR.nif}, {TITULAR.domicilio}. Contacto: <Correo />.
+        {TITULAR.nombre}, {TITULAR.domicilio}. Contacto: <Correo />.
       </p>
 
       <h2>Qué datos se tratan</h2>

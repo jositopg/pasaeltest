@@ -57,7 +57,7 @@ En Creador hay un botón que copia la instrucción para pegársela al modelo, ju
 
 ## Antes de publicar
 
-- **Datos legales.** Rellena `src/legal.ts` (titular, NIF, domicilio, correo y dominio). Mientras falten, las páginas de aviso legal, privacidad y cookies lo avisan. Están en `#/legal/aviso`, `#/legal/privacidad` y `#/legal/cookies`, enlazadas en el pie.
+- **Datos legales.** Están en `src/legal.ts` (titular, domicilio, correo y dominio). Mientras falten, las páginas de aviso legal, privacidad y cookies lo avisan. Están en `#/legal/aviso`, `#/legal/privacidad` y `#/legal/cookies`, enlazadas en el pie.
 - **Supabase en la UE.** La política de privacidad dice que la base está en la Unión Europea: crea el proyecto en una región europea (por ejemplo, Frankfurt).
 - **Clave de creador.** Larga y aleatoria, por ejemplo `openssl rand -base64 32`.
 - **Sin cookies ni analítica.** Si se añade alguna, hace falta banner de consentimiento y actualizar `#/legal/cookies`.

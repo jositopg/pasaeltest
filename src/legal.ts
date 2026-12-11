@@ -3,10 +3,9 @@
  * Rellénalos antes de publicar. Mientras alguno siga entre corchetes, las páginas legales lo avisan.
  */
 export const TITULAR = {
-  nombre: '[Nombre y apellidos o razón social]',
-  nif: '[NIF]',
-  domicilio: '[Domicilio completo]',
-  email: '[correo de contacto]',
+  nombre: 'José de la Paz Galván',
+  domicilio: 'Santa Cruz de Tenerife (España)',
+  email: 'josedlp7@gmail.com',
   dominio: 'pasa-el-test.vercel.app',
   /** Fecha de la última revisión de los textos legales. */
   actualizado: '11 de diciembre de 2026',
