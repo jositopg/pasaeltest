@@ -7,7 +7,7 @@ export const TITULAR = {
   nif: '[NIF]',
   domicilio: '[Domicilio completo]',
   email: '[correo de contacto]',
-  dominio: '[dominio de la web]',
+  dominio: 'pasa-el-test.vercel.app',
   /** Fecha de la última revisión de los textos legales. */
   actualizado: '11 de diciembre de 2026',
 }
