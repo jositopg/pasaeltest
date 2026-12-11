@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve } from 'node:path'
 import { crearApp } from './app.ts'
+import { CABECERAS_SEGURIDAD } from './cabeceras.ts'
 import { cargarEnv } from './env.ts'
 import { desdeNodo, escribir } from './nodo.ts'
 import { baseLocal } from './local.ts'
@@ -22,6 +23,8 @@ const tipos: Record<string, string> = {
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json',
   '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.png': 'image/png',
 }
 
 const servidor = createServer((req, res) => {
@@ -36,6 +39,7 @@ const servidor = createServer((req, res) => {
 
 async function atender(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) {
   const ruta = (req.url ?? '/').split('?')[0] || '/'
+  for (const [nombre, valor] of Object.entries(CABECERAS_SEGURIDAD)) res.setHeader(nombre, valor)
   if (ruta.startsWith('/api') || ruta.startsWith('/acceso')) {
     await escribir(res, await desdeNodo(req, app))
     return

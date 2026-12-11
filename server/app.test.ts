@@ -217,3 +217,45 @@ describe('acceso externo', () => {
     expect(tema.datos.preguntas).toHaveLength(1)
   })
 })
+
+describe('límites contra abusos', () => {
+  const pregunta = (temaId: string, n: number) => ({
+    temaId,
+    enunciado: `Pregunta de prueba número ${n}`,
+    opciones: ['a', 'b', 'c', 'd'],
+    correcta: 0,
+    explicacion: '',
+    referencia: '',
+  })
+
+  it('frena a quien envía demasiadas preguntas sin clave, pero no al creador', async () => {
+    app = crearApp({ base: basePglite(), clave: CLAVE, limites: { altas: 2 } })
+    const creada = await pedir('/api/oposiciones', {
+      clave: CLAVE,
+      cuerpo: { nombre: 'Límite', preguntasExamen: 2, numOpciones: 4, malasPorBuena: 3 },
+    })
+    const tema = await pedir('/api/temas', { clave: CLAVE, cuerpo: { oposicionId: creada.datos.id, nombre: 'Uno' } })
+    const temaId = tema.datos.id as string
+    expect((await pedir('/api/preguntas', { cuerpo: pregunta(temaId, 1) })).estado).toBe(201)
+    expect((await pedir('/api/preguntas', { cuerpo: pregunta(temaId, 2) })).estado).toBe(201)
+    const frenada = await pedir('/api/preguntas', { cuerpo: pregunta(temaId, 3) })
+    expect(frenada.estado).toBe(429)
+    expect(frenada.datos.error).toMatch(/Espera/)
+    expect((await pedir('/api/preguntas', { clave: CLAVE, cuerpo: pregunta(temaId, 4) })).estado).toBe(201)
+  })
+
+  it('tras varias claves malas bloquea también la buena durante un rato', async () => {
+    app = crearApp({ base: basePglite(), clave: CLAVE, limites: { claves: 2 } })
+    expect((await pedir('/api/creador', { cuerpo: { clave: 'mala' } })).estado).toBe(401)
+    expect((await pedir('/acceso', { clave: 'otra-mala' })).estado).toBe(401)
+    expect((await pedir('/api/creador', { cuerpo: { clave: CLAVE } })).estado).toBe(429)
+    expect((await pedir('/acceso', { clave: CLAVE })).estado).toBe(429)
+  })
+
+  it('comprobar la clave buena muchas veces no bloquea', async () => {
+    app = crearApp({ base: basePglite(), clave: CLAVE, limites: { claves: 2 } })
+    for (let vez = 0; vez < 5; vez += 1) {
+      expect((await pedir('/api/creador', { cuerpo: { clave: CLAVE } })).estado).toBe(200)
+    }
+  })
+})

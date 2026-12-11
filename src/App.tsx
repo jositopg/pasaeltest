@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { pedir } from './api.ts'
+import { ErrorApi, pedir } from './api.ts'
 import { cerrarSesion, type Sesion } from './logica.ts'
 import { cargarProgreso, cargarSesion, guardarProgreso, guardarSesion, type Progreso } from './progreso.ts'
 import { Creador } from './vistas/Creador.tsx'
 import { Inicio } from './vistas/Inicio.tsx'
+import { Legal, PieLegal } from './vistas/Legal.tsx'
 import { mensaje } from './vistas/Marca.tsx'
 import { Notas } from './vistas/Notas.tsx'
 import { Nueva } from './vistas/Nueva.tsx'
@@ -44,9 +45,11 @@ export default function App() {
       .then(() => {
         if (vivo) setCreador(true)
       })
-      .catch(() => {
+      .catch((fallo: unknown) => {
         if (!vivo) return
         setCreador(false)
+        // Solo se olvida la clave si el servidor dice que no vale; un fallo de red o un 429 no la borra.
+        if (!(fallo instanceof ErrorApi) || fallo.estado !== 401) return
         setProgreso((actual) => {
           if (!actual.clave) return actual
           const siguiente = { ...actual, clave: '' }
@@ -123,7 +126,10 @@ export default function App() {
 
   return (
     <div className="marco">
-      <main className={enTest ? 'contenido' : 'contenido con-nav'}>{vista}</main>
+      <main className={enTest ? 'contenido' : 'contenido con-nav'}>
+        {vista}
+        {enTest ? null : <PieLegal />}
+      </main>
       {enTest ? null : (
         <nav className="nav">
           <a className={ruta.nombre === 'inicio' ? 'activa' : ''} href="#/">
@@ -211,6 +217,7 @@ function elegir(
     }
     return <Nueva clave={ctx.progreso.clave} ir={ctx.ir} />
   }
+  if (ruta.nombre === 'legal') return <Legal id={ruta.id} />
   if (ruta.nombre === 'notas') return <Notas intentos={ctx.progreso.intentos} id={ruta.id} />
   if (ruta.nombre === 'creador') return <Creador creador={ctx.creador} alEntrar={ctx.entrar} alSalir={ctx.salir} />
   return <Inicio sesion={ctx.sesion} creador={ctx.creador} />

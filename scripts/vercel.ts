@@ -5,6 +5,7 @@
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { build } from 'vite'
+import { CABECERAS_SEGURIDAD } from '../server/cabeceras.ts'
 
 const raiz = resolve(import.meta.dirname, '..')
 const salida = resolve(raiz, '.vercel/output')
@@ -44,6 +45,7 @@ writeFileSync(
     {
       version: 3,
       routes: [
+        { src: '/(.*)', headers: CABECERAS_SEGURIDAD, continue: true },
         { src: '/assets/(.*)', headers: { 'cache-control': 'public, max-age=31536000, immutable' }, continue: true },
         { handle: 'filesystem' },
         { src: '/(api(?:/.*)?|acceso)', dest: '/api' },

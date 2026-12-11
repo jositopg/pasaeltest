@@ -96,6 +96,12 @@ export function TemaVista({
           ) : null}
 
           <h2>Añadir preguntas</h2>
+          <p className="suave">
+            Lo que añades lo ve todo el mundo. Sin datos personales ni textos protegidos de academias.{' '}
+            <a className="enlace" href="#/legal/aviso">
+              Condiciones
+            </a>
+          </p>
           <div className="chips">
             <button className={modo === 'pegar' ? 'chip on' : 'chip'} type="button" onClick={() => setModo('pegar')}>
               Pegar texto

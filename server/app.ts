@@ -9,6 +9,7 @@ import {
   type Borrador,
 } from '../src/modelo.ts'
 import type { Base } from './base.ts'
+import { crearLimitador, ipDe, type Limitador } from './limite.ts'
 import {
   ESQUEMA,
   actualizarOposicion,
@@ -35,8 +36,18 @@ export type App = {
 const COMO_ANADIR =
   'POST /acceso con temaId (o con oposicion y tema, por nombre) y preguntas. Cada pregunta lleva enunciado, opciones y correcta. correcta es la letra (A, B, C…) o un número desde 1. opciones debe tener exactamente numOpciones textos. Como máximo 40 preguntas por envío.'
 
-export function crearApp(opciones: { base: Base; clave: string }): App {
+type Limites = { altas: Limitador; claves: Limitador }
+
+/** Por IP y cada 10 minutos: envíos de preguntas sin clave e intentos con una clave que no vale. */
+export const LIMITE_PETICIONES = { altas: 30, claves: 10, ventanaMs: 10 * 60_000 }
+
+export function crearApp(opciones: { base: Base; clave: string; limites?: Partial<typeof LIMITE_PETICIONES> }): App {
   const db = opciones.base
+  const config = { ...LIMITE_PETICIONES, ...opciones.limites }
+  const limites: Limites = {
+    altas: crearLimitador({ maximo: config.altas, ventanaMs: config.ventanaMs }),
+    claves: crearLimitador({ maximo: config.claves, ventanaMs: config.ventanaMs }),
+  }
   // Se crea una vez por instancia. Si falla (p. ej. la base no responde), se reintenta en la siguiente petición.
   let listo: Promise<void> | null = null
   const preparar = () => {
@@ -54,20 +65,30 @@ export function crearApp(opciones: { base: Base; clave: string }): App {
         console.error(error)
         return json({ error: 'La base de datos no responde. Prueba en un momento.' }, 503)
       }
-      return atender(db, opciones.clave, request)
+      return atender(db, opciones.clave, limites, request)
     },
     close: () => db.cerrar(),
   }
 }
 
-async function atender(db: Base, clave: string, request: Request): Promise<Response> {
+async function atender(db: Base, clave: string, limites: Limites, request: Request): Promise<Response> {
   const url = new URL(request.url)
   const partes = url.pathname.split('/').filter(Boolean)
+  const ip = ipDe(request)
+  const [primera, recurso, id, extra] = partes
+  const conClave = claveBuena(clavePedida(request), clave)
+  const pruebaClave = Boolean(clavePedida(request)) || (request.method === 'POST' && primera === 'api' && recurso === 'creador')
+  // Quien ha fallado la clave demasiadas veces espera, aunque ahora traiga la buena.
+  if (pruebaClave && limites.claves.agotado(ip)) return demasiadas()
+  if (clavePedida(request) && !conClave) limites.claves.contar(ip)
+  const alta = request.method === 'POST' && primera === 'api' &&
+    ((recurso === 'preguntas' && !id) || (recurso === 'temas' && Boolean(id) && extra === 'preguntas'))
+  if (alta && !conClave && !limites.altas.contar(ip)) return demasiadas()
   try {
     // En Vercel, /acceso llega también como /api/acceso.
     if (partes[0] === 'acceso' || (partes[0] === 'api' && partes[1] === 'acceso')) return await acceso(db, clave, request)
     if (partes[0] !== 'api') return json({ error: 'No encuentro eso.' }, 404)
-    return await api(db, clave, request, partes.slice(1))
+    return await api(db, clave, limites, ip, request, partes.slice(1))
   } catch (error) {
     const mensaje = error instanceof Error ? error.message : ''
     const estado = estadoDeRegla(mensaje)
@@ -79,7 +100,7 @@ async function atender(db: Base, clave: string, request: Request): Promise<Respo
   }
 }
 
-async function api(db: Base, clave: string, request: Request, partes: string[]): Promise<Response> {
+async function api(db: Base, clave: string, limites: Limites, ip: string, request: Request, partes: string[]): Promise<Response> {
   const [recurso, id, extra] = partes
   if (request.method === 'GET' && recurso === 'oposiciones' && !id) {
     return json(await listarOposiciones(db))
@@ -103,7 +124,10 @@ async function api(db: Base, clave: string, request: Request, partes: string[]):
   if (request.method === 'POST' && recurso === 'creador' && !id) {
     const cuerpo = await leerCuerpo(request)
     const dada = typeof (cuerpo as { clave?: unknown }).clave === 'string' ? (cuerpo as { clave: string }).clave : ''
-    if (!claveBuena(dada, clave)) return json({ error: 'La clave no vale.' }, 401)
+    if (!claveBuena(dada, clave)) {
+      limites.claves.contar(ip)
+      return json({ error: 'La clave no vale.' }, 401)
+    }
     return json({ ok: true })
   }
 
@@ -316,6 +340,12 @@ function estadoDeRegla(mensaje: string): number | null {
     return 400
   }
   return null
+}
+
+function demasiadas(): Response {
+  const respuesta = json({ error: 'Demasiados envíos seguidos. Espera unos minutos y vuelve a probar.' }, 429)
+  respuesta.headers.set('retry-after', String(LIMITE_PETICIONES.ventanaMs / 1000))
+  return respuesta
 }
 
 function json(datos: unknown, estado = 200): Response {
