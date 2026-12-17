@@ -1,5 +1,6 @@
 import { formatoFecha, formatoNota, netosDelIntento, type Intento } from '../logica.ts'
 import { cuenta, letra, textoMalas } from '../modelo.ts'
+import { Icono } from './Icono.tsx'
 import { Marca } from './Marca.tsx'
 
 export function Notas({ intentos, id }: { intentos: readonly Intento[]; id?: string }) {
@@ -8,7 +9,14 @@ export function Notas({ intentos, id }: { intentos: readonly Intento[]; id?: str
     if (!intento) {
       return (
         <>
-          <Marca accion={<a href="#/notas">Notas</a>} />
+          <Marca
+        accion={
+          <a href="#/notas">
+            <Icono nombre="volver" />
+            Notas
+          </a>
+        }
+      />
           <h1>No encuentro esa nota</h1>
           <p className="suave">Las notas de este aparato no se comparten.</p>
         </>
@@ -19,7 +27,6 @@ export function Notas({ intentos, id }: { intentos: readonly Intento[]; id?: str
 
   return (
     <>
-      <Marca />
       <h1>Notas</h1>
       <p className="suave">Se quedan en este navegador. Otro aparato no las ve.</p>
       {intentos.length === 0 ? <p>Todavía no hay ninguna.</p> : null}
@@ -33,7 +40,7 @@ export function Notas({ intentos, id }: { intentos: readonly Intento[]; id?: str
                 · {item.modo === 'examen' ? 'Examen' : 'Práctica'} · {formatoFecha(item.fecha)}
               </span>
             </span>
-            <span className="nota">{formatoNota(item.nota)}</span>
+            <span className="nota nota-pastilla">{formatoNota(item.nota)}</span>
           </a>
         ))}
       </div>
@@ -45,9 +52,17 @@ function Detalle({ intento }: { intento: Intento }) {
   const corto = intento.oficial !== null && intento.total < intento.oficial
   return (
     <>
-      <Marca accion={<a href="#/notas">Notas</a>} />
-      <h1>{formatoNota(intento.nota)}</h1>
-      <p>
+      <Marca
+        accion={
+          <a href="#/notas">
+            <Icono nombre="volver" />
+            Notas
+          </a>
+        }
+      />
+      <p className="etiqueta">Tu nota</p>
+      <h1 className="nota-grande">{formatoNota(intento.nota)}</h1>
+      <p className="suave">
         {intento.oposicionNombre} · {intento.modo === 'examen' ? 'Examen' : 'Práctica'} · {formatoFecha(intento.fecha)}
       </p>
       <div className="tarjeta pila">
@@ -66,9 +81,12 @@ function Detalle({ intento }: { intento: Intento }) {
       </div>
       <div className="lista">
         {intento.respuestas.map((respuesta, indice) => (
-          <article className="tarjeta" key={`${respuesta.preguntaId}-${indice}`}>
+          <article
+            className={`tarjeta respuesta ${respuesta.acierto ? 'respuesta-bien' : respuesta.acierto === false ? 'respuesta-mal' : 'respuesta-blanco'}`}
+            key={`${respuesta.preguntaId}-${indice}`}
+          >
             <p className="suave">{respuesta.temaNombre}</p>
-            <p>{respuesta.enunciado}</p>
+            <p className="respuesta-enunciado">{respuesta.enunciado}</p>
             <p className={respuesta.acierto ? 'bien-texto' : respuesta.acierto === false ? 'error' : 'suave'}>
               {respuesta.acierto === null
                 ? 'En blanco'

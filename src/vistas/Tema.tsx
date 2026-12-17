@@ -3,6 +3,7 @@ import { pedir } from '../api.ts'
 import { crearSesion, estaFallada, type EstadoPregunta, type Sesion } from '../logica.ts'
 import { cuenta, LIMITES, letra, type Oposicion, type Pregunta, type Tema } from '../modelo.ts'
 import { instruccionModelo, leerPegado } from '../pegar.ts'
+import { Icono } from './Icono.tsx'
 import { Marca, mensaje } from './Marca.tsx'
 
 type Detalle = Omit<Tema, 'preguntas'> & { oposicion: Oposicion; preguntas: Pregunta[] }
@@ -76,7 +77,21 @@ export function TemaVista({
 
   return (
     <>
-      <Marca accion={datos ? <a href={`#/o/${datos.oposicionId}`}>{datos.oposicion.nombre}</a> : <a href="#/">Volver</a>} />
+      <Marca
+        accion={
+          datos ? (
+            <a href={`#/o/${datos.oposicionId}`}>
+              <Icono nombre="volver" />
+              {datos.oposicion.nombre}
+            </a>
+          ) : (
+            <a href="#/">
+              <Icono nombre="volver" />
+              Volver
+            </a>
+          )
+        }
+      />
       {datos === null && !error ? <p className="suave">Cargando…</p> : null}
       {datos ? (
         <>
@@ -95,7 +110,7 @@ export function TemaVista({
             </div>
           ) : null}
 
-          <h2>Añadir preguntas</h2>
+          <h2 className="seccion">Añadir preguntas</h2>
           <p className="suave">
             Lo que añades lo ve todo el mundo. Sin datos personales ni textos protegidos de academias.{' '}
             <a className="enlace" href="#/legal/aviso">

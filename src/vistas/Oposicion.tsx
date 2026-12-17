@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { pedir } from '../api.ts'
 import { crearSesion, estaFallada, type EstadoPregunta, type Filtro, type Modo, type Sesion } from '../logica.ts'
 import { cuenta, textoReglas, type Oposicion, type Pregunta, type Tema } from '../modelo.ts'
+import { Icono } from './Icono.tsx'
 import { Marca, mensaje } from './Marca.tsx'
 
 type Detalle = Oposicion & { preguntas: number; temas: Tema[] }
@@ -114,14 +115,14 @@ export function OposicionVista({
 
   return (
     <>
-      <Marca accion={<a href="#/">Oposiciones</a>} />
+      <Marca accion={<a href="#/"><Icono nombre="volver" />Oposiciones</a>} />
       {datos === null && !error ? <p className="suave">Cargando…</p> : null}
       {datos ? (
         <>
           <h1>{datos.nombre}</h1>
-          <p>{textoReglas(datos)}</p>
+          <p className="entradilla">{textoReglas(datos)}</p>
           {datos.preguntas > 0 ? (
-            <div className="tarjeta pila">
+            <div className="tarjeta pila tarjeta-progreso">
               <p>
                 Has visto <strong>{resumen.vistas}</strong> de {cuenta(datos.preguntas, 'pregunta', 'preguntas')}
                 {resumen.falladas > 0 ? (
@@ -146,19 +147,22 @@ export function OposicionVista({
               disabled={!banco || datos.preguntas === 0}
               onClick={() => empezar('examen', 'todas', datos.preguntasExamen)}
             >
+              <Icono nombre="diana" />
               Hacer examen · {Math.min(datos.preguntasExamen, datos.preguntas)} preguntas
             </button>
             <div className="fila">
               <button className="boton" type="button" disabled={!banco || datos.preguntas === 0} onClick={() => empezar('estudio', 'todas', 10)}>
+                <Icono nombre="libro" />
                 Practicar 10
               </button>
               <button className="boton" type="button" disabled={!banco || resumen.falladas === 0} onClick={() => empezar('estudio', 'falladas', 50)}>
+                <Icono nombre="repaso" />
                 Repasar falladas{resumen.falladas > 0 ? ` · ${resumen.falladas}` : ''}
               </button>
             </div>
             {datos.preguntas > 0 ? (
               <a className="enlace" href={`#/practicar/${id}`}>
-                Práctica a medida: elige temas y cuántas
+                Práctica a medida: elige temas y cuántas <Icono nombre="flecha" />
               </a>
             ) : null}
           </div>
@@ -166,12 +170,15 @@ export function OposicionVista({
           {datos.temas.length === 0 ? <p className="suave">Esta oposición todavía no tiene temas.</p> : null}
           <div className="lista">
             {datos.temas.map((item) => (
-              <a className="tarjeta linea-dato" key={item.id} href={`#/t/${item.id}`}>
-                <span>{item.nombre}</span>
-                <span className="suave">
-                  {cuenta(item.preguntas, 'pregunta', 'preguntas')}
-                  {resumen.porTema.get(item.id) ? ` · ${resumen.porTema.get(item.id)} por repasar` : ''}
+              <a className="tarjeta linea-dato tarjeta-tema" key={item.id} href={`#/t/${item.id}`}>
+                <span className="tarjeta-tema-texto">
+                  <span className="tarjeta-tema-nombre">{item.nombre}</span>
+                  <span className="suave">
+                    {cuenta(item.preguntas, 'pregunta', 'preguntas')}
+                    {resumen.porTema.get(item.id) ? <span className="pildora pildora-mal">{resumen.porTema.get(item.id)} por repasar</span> : null}
+                  </span>
                 </span>
+                <Icono nombre="flecha" className="tarjeta-flecha" />
               </a>
             ))}
           </div>

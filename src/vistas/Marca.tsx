@@ -1,14 +1,9 @@
 import type { ReactNode } from 'react'
 
+/** Miga de pan encima del título: enlace para volver. La marca vive en la cabecera de la app. */
 export function Marca({ accion }: { accion?: ReactNode }) {
-  return (
-    <div className="marca">
-      <a href="#/">
-        <strong>Pasa el test</strong>
-      </a>
-      {accion ?? <span>Tests</span>}
-    </div>
-  )
+  if (!accion) return null
+  return <div className="marca">{accion}</div>
 }
 
 export function mensaje(error: unknown): string {

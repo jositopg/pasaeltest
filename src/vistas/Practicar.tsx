@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { pedir } from '../api.ts'
 import { crearSesion, type EstadoPregunta, type Filtro, type Sesion } from '../logica.ts'
 import { type Oposicion, type Pregunta, type Tema } from '../modelo.ts'
+import { Icono } from './Icono.tsx'
 import { Marca, mensaje } from './Marca.tsx'
 
 type Detalle = Oposicion & { preguntas: number; temas: Tema[] }
@@ -81,12 +82,27 @@ export function Practicar({
 
   return (
     <>
-      <Marca accion={datos ? <a href={`#/o/${id}`}>{datos.nombre}</a> : <a href="#/">Volver</a>} />
+      <Marca
+        accion={
+          datos ? (
+            <a href={`#/o/${id}`}>
+              <Icono nombre="volver" />
+              {datos.nombre}
+            </a>
+          ) : (
+            <a href="#/">
+              <Icono nombre="volver" />
+              Volver
+            </a>
+          )
+        }
+      />
       <h1>Practicar</h1>
       <p className="suave">Ves la explicación al responder. La nota usa las mismas reglas que el examen. En blanco no resta.</p>
       {datos === null && !error ? <p className="suave">Cargando…</p> : null}
       {datos ? (
         <div className="pila">
+          <p className="etiqueta">Temas</p>
           <div className="chips">
             {datos.temas.map((tema) => (
               <button
@@ -99,6 +115,7 @@ export function Practicar({
               </button>
             ))}
           </div>
+          <p className="etiqueta">Preguntas</p>
           <div className="chips">
             {FILTROS.map((item) => (
               <button className={filtro === item.id ? 'chip on' : 'chip'} type="button" key={item.id} onClick={() => setFiltro(item.id)}>
