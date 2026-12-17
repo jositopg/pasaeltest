@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { pedir } from '../api.ts'
 import { LIMITES } from '../modelo.ts'
+import { Icono } from './Icono.tsx'
 import { Marca, mensaje } from './Marca.tsx'
 
 export function Nueva({ clave, ir }: { clave: string; ir: (destino: string) => void }) {
@@ -34,10 +35,17 @@ export function Nueva({ clave, ir }: { clave: string; ir: (destino: string) => v
 
   return (
     <>
-      <Marca accion={<a href="#/">Volver</a>} />
+      <Marca
+        accion={
+          <a href="#/">
+            <Icono nombre="volver" />
+            Volver
+          </a>
+        }
+      />
       <h1>Nueva oposición</h1>
       <p className="suave">Estas cifras son las reglas del examen. Las preguntas y los temas se añaden después.</p>
-      <form className="pila" onSubmit={(evento) => void enviar(evento)}>
+      <form className="pila tarjeta formulario" onSubmit={(evento) => void enviar(evento)}>
         <label className="campo">
           <span>Nombre</span>
           <input value={nombre} onChange={(evento) => setNombre(evento.target.value)} required maxLength={LIMITES.nombreMax} />

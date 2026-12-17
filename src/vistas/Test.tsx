@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { elegir, mover, type Sesion } from '../logica.ts'
 import { cuenta, letra } from '../modelo.ts'
+import { Icono } from './Icono.tsx'
 
 function formatoReloj(segundos: number): string {
   const total = Math.max(0, Math.floor(segundos))
@@ -131,6 +132,7 @@ export function TestVista({
         <strong>{sesion.modo === 'examen' ? 'Examen' : 'Práctica'}</strong>
         <span className="test-datos">
           <span className="reloj" aria-label={`Tiempo: ${transcurrido}`}>
+            <Icono nombre="reloj" />
             {transcurrido}
           </span>
           <span>
@@ -179,7 +181,7 @@ export function TestVista({
           ) : null}
         </div>
       ) : null}
-      <p className="suave">{actual.temaNombre}</p>
+      <p className="test-tema">{actual.temaNombre}</p>
       <h1 className="enunciado">{actual.enunciado}</h1>
       <div className="pila">
         {actual.opciones.map((opcion, indice) => (
@@ -200,7 +202,10 @@ export function TestVista({
       ) : null}
       {revelada ? (
         <div ref={explicacionRef} className={elegida === actual.correcta ? 'explicacion' : 'explicacion mal'}>
-          <p>{elegida === null ? 'No la sabías.' : elegida === actual.correcta ? 'Bien.' : 'Fallo.'}</p>
+          <p className="explicacion-veredicto">
+            <Icono nombre={elegida === actual.correcta ? 'bien' : 'mal'} />
+            {elegida === null ? 'No la sabías.' : elegida === actual.correcta ? 'Bien.' : 'Fallo.'}
+          </p>
           {actual.explicacion ? <p>{actual.explicacion}</p> : null}
           {actual.referencia ? <p className="suave">{actual.referencia}</p> : null}
         </div>

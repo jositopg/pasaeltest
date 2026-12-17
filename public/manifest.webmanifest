@@ -3,8 +3,8 @@
   "short_name": "Pasa el test",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f3efe6",
-  "theme_color": "#1e4d3a",
+  "background_color": "#f6f4fb",
+  "theme_color": "#5a3ff2",
   "lang": "es",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

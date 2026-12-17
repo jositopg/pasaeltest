@@ -5,6 +5,7 @@ import { cargarProgreso, cargarSesion, guardarProgreso, guardarSesion, type Prog
 import { Creador } from './vistas/Creador.tsx'
 import { Inicio } from './vistas/Inicio.tsx'
 import { Legal, PieLegal } from './vistas/Legal.tsx'
+import { Icono, Logo } from './vistas/Icono.tsx'
 import { mensaje } from './vistas/Marca.tsx'
 import { Notas } from './vistas/Notas.tsx'
 import { Nueva } from './vistas/Nueva.tsx'
@@ -126,23 +127,36 @@ export default function App() {
 
   return (
     <div className="marco">
+      {enTest ? null : (
+        <header className="barra">
+          <a className="logo" href="#/">
+            <Logo />
+            <span>Pasa el test</span>
+          </a>
+          <nav className="nav" aria-label="Principal">
+            <a className={ruta.nombre === 'inicio' ? 'activa' : ''} href="#/" aria-current={ruta.nombre === 'inicio' ? 'page' : undefined}>
+              <Icono nombre="inicio" />
+              Inicio
+            </a>
+            <a className={ruta.nombre === 'notas' ? 'activa' : ''} href="#/notas" aria-current={ruta.nombre === 'notas' ? 'page' : undefined}>
+              <Icono nombre="notas" />
+              Notas
+            </a>
+            <a
+              className={ruta.nombre === 'creador' || ruta.nombre === 'nueva' ? 'activa' : ''}
+              href="#/creador"
+              aria-current={ruta.nombre === 'creador' || ruta.nombre === 'nueva' ? 'page' : undefined}
+            >
+              <Icono nombre="llave" />
+              Creador
+            </a>
+          </nav>
+        </header>
+      )}
       <main className={enTest ? 'contenido' : 'contenido con-nav'}>
         {vista}
         {enTest ? null : <PieLegal />}
       </main>
-      {enTest ? null : (
-        <nav className="nav">
-          <a className={ruta.nombre === 'inicio' ? 'activa' : ''} href="#/">
-            Inicio
-          </a>
-          <a className={ruta.nombre === 'notas' ? 'activa' : ''} href="#/notas">
-            Notas
-          </a>
-          <a className={ruta.nombre === 'creador' || ruta.nombre === 'nueva' ? 'activa' : ''} href="#/creador">
-            Creador
-          </a>
-        </nav>
-      )}
     </div>
   )
 }

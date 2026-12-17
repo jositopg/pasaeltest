@@ -1,5 +1,4 @@
 import { TITULAR, titularPendiente } from '../legal.ts'
-import { Marca } from './Marca.tsx'
 
 export const PAGINAS_LEGALES = [
   { id: 'aviso', titulo: 'Aviso legal' },
@@ -11,7 +10,6 @@ export function Legal({ id }: { id?: string }) {
   const pagina = PAGINAS_LEGALES.find((item) => item.id === id) ?? PAGINAS_LEGALES[0]
   return (
     <article className="legal">
-      <Marca />
       <h1>{pagina.titulo}</h1>
       {titularPendiente() ? (
         <p className="aviso">Faltan los datos del titular. Se completan en src/legal.ts antes de publicar.</p>

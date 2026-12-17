@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Marca, mensaje } from './Marca.tsx'
+import { mensaje } from './Marca.tsx'
 
 export function Creador({
   creador,
@@ -50,7 +50,6 @@ export function Creador({
 
   return (
     <>
-      <Marca />
       <h1>Creador</h1>
       {creador ? (
         <div className="pila">
@@ -70,7 +69,7 @@ export function Creador({
           </button>
         </div>
       ) : (
-        <form className="pila" onSubmit={(evento) => void entrar(evento)}>
+        <form className="pila tarjeta formulario" onSubmit={(evento) => void entrar(evento)}>
           <p>La clave está en el servidor, en el archivo <code>.env</code>, con el nombre <code>CLAVE_CREADOR</code>.</p>
           <label className="campo">
             <span>Clave de creador</span>
