@@ -598,6 +598,51 @@ legend { color: var(--tinta); font-size: 0.92rem; font-weight: 600; margin-botto
 /* Chips */
 .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 
+/* Elección de temas en la práctica: una lista que aguanta muchos temas */
+.temas-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.fila-mini { display: inline-flex; gap: 1rem; }
+.lista-temas {
+  display: grid;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-sm);
+  background: var(--superficie);
+  overflow: hidden;
+}
+.tema-check {
+  display: grid;
+  grid-template-columns: auto 1.9rem 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.5rem 0.85rem;
+  border-top: 1px solid var(--linea);
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.tema-check:first-child { border-top: 0; }
+.tema-check:hover { background: var(--acento-suave); }
+.tema-check input { width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--acento); }
+.tema-check.vacio { cursor: default; opacity: 0.5; }
+.tema-check.vacio:hover { background: transparent; }
+.tema-check-cuenta { font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+.tema-numero {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  background: var(--acento-suave);
+  color: var(--acento-texto);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tarjeta-tema { gap: 0.85rem; }
+.tarjeta-tema .tema-numero { flex: none; }
+.tarjeta-tema-texto { flex: 1; }
+.tarjeta-tema.vacio { opacity: 0.6; }
+
+
 .chip {
   min-height: 2.5rem;
   padding: 0.45rem 0.95rem;

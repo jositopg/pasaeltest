@@ -156,6 +156,15 @@ describe('pegar en bloque', () => {
     const tema = await pedir(`/api/temas/${temaId}`)
     expect(tema.datos.preguntas).toHaveLength(2)
   })
+
+  it('un mismo enunciado con otras opciones es otra pregunta; con las mismas en otro orden, no', async () => {
+    const { temaId } = await oposicionDePrueba(10, 2, 0)
+    const una = { enunciado: 'Son competencias propias, entre otras:', opciones: ['Aguas', 'Puertos'], correcta: 0 }
+    const otra = { enunciado: 'Son competencias propias, entre otras:', opciones: ['Pastos', 'Ferias'], correcta: 1 }
+    const girada = { enunciado: 'Son competencias propias, entre otras:', opciones: ['Puertos', 'Aguas'], correcta: 1 }
+    const alta = await pedir(`/api/temas/${temaId}/preguntas`, { cuerpo: { preguntas: [una, otra, girada] } })
+    expect(alta.datos).toMatchObject({ anadidas: 2, duplicadas: 1 })
+  })
 })
 
 describe('acceso externo', () => {

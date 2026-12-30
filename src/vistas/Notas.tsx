@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { formatoFecha, formatoNota, netosDelIntento, type Intento } from '../logica.ts'
 import { cuenta, letra, textoMalas } from '../modelo.ts'
 import { Icono } from './Icono.tsx'
@@ -48,8 +49,22 @@ export function Notas({ intentos, id }: { intentos: readonly Intento[]; id?: str
   )
 }
 
+type Ver = 'fallos' | 'blancos' | 'aciertos' | 'todas'
+
 function Detalle({ intento }: { intento: Intento }) {
   const corto = intento.oficial !== null && intento.total < intento.oficial
+  const [ver, setVer] = useState<Ver>(() => (intento.fallos > 0 ? 'fallos' : 'todas'))
+  const opciones: { id: Ver; texto: string; numero: number }[] = [
+    { id: 'fallos', texto: 'Fallos', numero: intento.fallos },
+    { id: 'blancos', texto: 'En blanco', numero: intento.blancos },
+    { id: 'aciertos', texto: 'Aciertos', numero: intento.aciertos },
+    { id: 'todas', texto: 'Todas', numero: intento.total },
+  ]
+  const visibles = intento.respuestas
+    .map((respuesta, indice) => ({ respuesta, indice }))
+    .filter(({ respuesta }) =>
+      ver === 'todas' ? true : ver === 'fallos' ? respuesta.acierto === false : ver === 'blancos' ? respuesta.acierto === null : respuesta.acierto === true,
+    )
   return (
     <>
       <Marca
@@ -79,13 +94,30 @@ function Detalle({ intento }: { intento: Intento }) {
           </p>
         ) : null}
       </div>
+      <div className="chips" role="group" aria-label="Qué preguntas ver">
+        {opciones
+          .filter((item) => item.numero > 0 || item.id === 'todas')
+          .map((item) => (
+            <button
+              className={ver === item.id ? 'chip on' : 'chip'}
+              type="button"
+              key={item.id}
+              aria-pressed={ver === item.id}
+              onClick={() => setVer(item.id)}
+            >
+              {item.texto} · {item.numero}
+            </button>
+          ))}
+      </div>
       <div className="lista">
-        {intento.respuestas.map((respuesta, indice) => (
+        {visibles.map(({ respuesta, indice }) => (
           <article
             className={`tarjeta respuesta ${respuesta.acierto ? 'respuesta-bien' : respuesta.acierto === false ? 'respuesta-mal' : 'respuesta-blanco'}`}
             key={`${respuesta.preguntaId}-${indice}`}
           >
-            <p className="suave">{respuesta.temaNombre}</p>
+            <p className="suave">
+              {indice + 1}. {respuesta.temaNombre}
+            </p>
             <p className="respuesta-enunciado">{respuesta.enunciado}</p>
             <p className={respuesta.acierto ? 'bien-texto' : respuesta.acierto === false ? 'error' : 'suave'}>
               {respuesta.acierto === null
