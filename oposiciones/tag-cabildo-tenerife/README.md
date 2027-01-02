@@ -2,10 +2,10 @@
 
 Base oficial de 500 preguntas tipo test del proceso extraordinario de estabilización adicional de empleo temporal (9 plazas, convocatoria de 23/12/2022, procedimiento SIA 2963539). Es material publicado por el Cabildo Insular de Tenerife en su sede electrónica.
 
-`preguntas.json` se genera con `scripts/oposiciones/extraer-tag-tenerife.ts` a partir del Word de la base con las rectificaciones. No edites el JSON a mano: cambia el script o sus datos (`scripts/oposiciones/tag-tenerife.ts`) y vuelve a generarlo.
+`preguntas.json` se genera con `scripts/oposiciones/extraer-tag-tenerife.ts` a partir del Word de la base con las rectificaciones y de `respuestas.json`. No edites el JSON a mano: cambia el script, `scripts/oposiciones/tag-tenerife.ts` o `respuestas.json`, y vuelve a generarlo.
 
 ```bash
-node scripts/oposiciones/extraer-tag-tenerife.ts "<ruta al .docx>" [respuestas-propuestas.json]
+node scripts/oposiciones/extraer-tag-tenerife.ts "<ruta al .docx>" oposiciones/tag-cabildo-tenerife/respuestas.json
 node scripts/oposiciones/importar.ts oposiciones/tag-cabildo-tenerife/preguntas.json --comprobar
 node scripts/oposiciones/importar.ts oposiciones/tag-cabildo-tenerife/preguntas.json
 ```
@@ -26,7 +26,9 @@ Las bases y las instrucciones no dicen nada de penalización. Las 62 notas publi
 
 ## Respuestas
 
-El Cabildo publicó la base sin soluciones. Solo hay respuesta oficial de las 85 preguntas que cayeron en el examen del 13/7/2023, en la plantilla del Tribunal Calificador. La 95 se anuló por un error de transcripción, así que quedan **84 respuestas oficiales**. Las preguntas sin respuesta llevan `correcta: null` y el importador no las sube.
+El Cabildo publicó la base sin soluciones. Solo hay respuesta oficial de las 85 preguntas que cayeron en el examen del 13/7/2023, en la plantilla del Tribunal Calificador. La 95 se anuló por un error de transcripción, así que quedan **84 respuestas oficiales**. Esas 84 no se tocan: si `respuestas.json` repitiera su número, el extractor conservaría la letra oficial.
+
+Las otras 416 tienen respuesta propuesta en `respuestas.json`, versionado. El extractor antepone «Respuesta propuesta, no oficial (el Cabildo no publicó la solución de esta pregunta).» y cita la norma. La letra es la del derecho vigente el 13/7/2023. La 95 se importa como propuesta, no como oficial: en el texto de la base la afirmación no correcta es la A. Las 25 que conviene revisar antes de publicar (reforma posterior, anulación o opción que no es literal) están en `preguntas-dudosas.md`.
 
 ## Rectificaciones
 
