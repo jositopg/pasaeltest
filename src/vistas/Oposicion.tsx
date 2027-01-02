@@ -169,8 +169,9 @@ export function OposicionVista({
           <h2>Temas</h2>
           {datos.temas.length === 0 ? <p className="suave">Esta oposición todavía no tiene temas.</p> : null}
           <div className="lista">
-            {datos.temas.map((item) => (
-              <a className="tarjeta linea-dato tarjeta-tema" key={item.id} href={`#/t/${item.id}`}>
+            {datos.temas.map((item, indice) => (
+              <a className={`tarjeta linea-dato tarjeta-tema${item.preguntas === 0 ? ' vacio' : ''}`} key={item.id} href={`#/t/${item.id}`}>
+                <span className="tema-numero" aria-hidden="true">{indice + 1}</span>
                 <span className="tarjeta-tema-texto">
                   <span className="tarjeta-tema-nombre">{item.nombre}</span>
                   <span className="suave">

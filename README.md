@@ -51,9 +51,20 @@ curl -s -H "Authorization: Bearer $CLAVE_CREADOR" \
   http://localhost:5173/acceso
 ```
 
-`correcta` es la letra (`A`, `B`, `C`…) o un número desde 1. `opciones` tiene que traer tantas respuestas como indique la oposición. Como máximo, 40 preguntas por envío. Un enunciado repetido en el mismo tema no se vuelve a guardar.
+`correcta` es la letra (`A`, `B`, `C`…) o un número desde 1. `opciones` tiene que traer tantas respuestas como indique la oposición. Como máximo, 40 preguntas por envío. Una pregunta repetida en el mismo tema (mismo enunciado y mismas opciones, en cualquier orden) no se vuelve a guardar. El mismo enunciado con otras opciones es otra pregunta.
 
 En Creador hay un botón que copia la instrucción para pegársela al modelo, junto con el temario.
+
+## Importar una oposición entera
+
+Para bases oficiales completas hay un importador por script, idempotente (se puede repetir sin duplicar nada):
+
+```bash
+node scripts/oposiciones/importar.ts oposiciones/tag-cabildo-tenerife/preguntas.json --comprobar   # simula y deshace
+node scripts/oposiciones/importar.ts oposiciones/tag-cabildo-tenerife/preguntas.json
+```
+
+Usa `DATABASE_URL` (del entorno o de `.env`); sin ella, la base local de `data/pglite` (con el servidor de desarrollo parado). Crea o actualiza la oposición y sus reglas, crea los temas que falten en su orden, añade las preguntas nuevas y actualiza la respuesta, la explicación o la referencia de las que ya estaban. No borra nada. Cada oposición tiene su carpeta en `oposiciones/` con un README de fuentes.
 
 ## Antes de publicar
 

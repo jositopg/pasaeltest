@@ -1,11 +1,14 @@
 import {
-  claveEnunciado,
+  clavePregunta,
   type Borrador,
   type Oposicion,
   type Pregunta,
   type Tema,
 } from '../src/modelo.ts'
 import type { Base } from './base.ts'
+
+/** Quién dio de alta la pregunta: la web, la puerta /acceso o un script de importación. */
+export type Origen = 'web' | 'acceso' | 'importacion'
 
 export type OposicionLista = Oposicion & { temas: number; preguntas: number }
 
@@ -196,17 +199,20 @@ export async function anadirPreguntas(
   db: Base,
   temaId: string,
   borradores: Borrador[],
-  origen: 'web' | 'acceso',
+  origen: Origen,
   rechazadasPrevias: { enunciado: string; motivo: string }[] = [],
 ): Promise<ResultadoAlta> {
   const tema = await obtenerTema(db, temaId)
   if (!tema) throw new Error('No encuentro ese tema.')
-  const existentes = await db.todas<{ enunciado: string }>('SELECT enunciado FROM preguntas WHERE tema_id = $1', [temaId])
-  const vistas = new Set(existentes.map((fila) => claveEnunciado(fila.enunciado)))
+  const existentes = await db.todas<{ enunciado: string; opciones: unknown }>(
+    'SELECT enunciado, opciones FROM preguntas WHERE tema_id = $1',
+    [temaId],
+  )
+  const vistas = new Set(existentes.map((fila) => clavePregunta(fila.enunciado, leerOpciones(fila.opciones))))
   const listas: Borrador[] = []
   let duplicadas = 0
   for (const borrador of borradores) {
-    const clave = claveEnunciado(borrador.enunciado)
+    const clave = clavePregunta(borrador.enunciado, borrador.opciones)
     if (vistas.has(clave)) {
       duplicadas += 1
       continue
@@ -271,17 +277,22 @@ function mapearTema(fila: FilaTema): Tema {
   return { id: fila.id, oposicionId: fila.oposicion_id, nombre: fila.nombre, preguntas: fila.preguntas }
 }
 
-function mapearPregunta(fila: FilaPregunta): Pregunta {
-  const opciones = typeof fila.opciones === 'string' ? (JSON.parse(fila.opciones) as unknown) : fila.opciones
+export function leerOpciones(valor: unknown): string[] {
+  const opciones = typeof valor === 'string' ? (JSON.parse(valor) as unknown) : valor
   if (!Array.isArray(opciones) || opciones.some((opcion) => typeof opcion !== 'string')) {
     throw new Error('Una pregunta guardada está rota.')
   }
+  return opciones as string[]
+}
+
+function mapearPregunta(fila: FilaPregunta): Pregunta {
+  const opciones = leerOpciones(fila.opciones)
   return {
     id: fila.id,
     temaId: fila.tema_id,
     temaNombre: fila.tema_nombre,
     enunciado: fila.enunciado,
-    opciones: opciones as string[],
+    opciones,
     correcta: fila.correcta,
     explicacion: fila.explicacion,
     referencia: fila.referencia,

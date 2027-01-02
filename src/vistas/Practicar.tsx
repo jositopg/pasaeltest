@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { pedir } from '../api.ts'
-import { crearSesion, type EstadoPregunta, type Filtro, type Sesion } from '../logica.ts'
-import { type Oposicion, type Pregunta, type Tema } from '../modelo.ts'
+import { crearSesion, pasaFiltro, type EstadoPregunta, type Filtro, type Sesion } from '../logica.ts'
+import { cuenta, type Oposicion, type Pregunta, type Tema } from '../modelo.ts'
 import { Icono } from './Icono.tsx'
 import { Marca, mensaje } from './Marca.tsx'
 
@@ -45,7 +45,13 @@ export function Practicar({
     }
   }, [id])
 
-  const temas = elegidos ?? datos?.temas.map((tema) => tema.id) ?? []
+  const conPreguntas = useMemo(() => datos?.temas.filter((tema) => tema.preguntas > 0).map((tema) => tema.id) ?? [], [datos])
+  const temas = elegidos ?? conPreguntas
+  const mapa = useMemo(() => new Map(estados.map((estado) => [estado.preguntaId, estado])), [estados])
+  const disponibles = useMemo(() => {
+    const elegidosSet = new Set(temas)
+    return (preguntas ?? []).filter((pregunta) => elegidosSet.has(pregunta.temaId) && pasaFiltro(mapa.get(pregunta.id), filtro)).length
+  }, [preguntas, temas, mapa, filtro])
 
   function alternar(temaId: string) {
     const base = new Set(temas)
@@ -102,17 +108,30 @@ export function Practicar({
       {datos === null && !error ? <p className="suave">Cargando…</p> : null}
       {datos ? (
         <div className="pila">
-          <p className="etiqueta">Temas</p>
-          <div className="chips">
-            {datos.temas.map((tema) => (
-              <button
-                className={temas.includes(tema.id) ? 'chip on' : 'chip'}
-                type="button"
-                key={tema.id}
-                onClick={() => alternar(tema.id)}
-              >
-                {tema.nombre}
+          <div className="temas-cabecera">
+            <p className="etiqueta">Temas · {temas.length} de {conPreguntas.length}</p>
+            <span className="fila-mini">
+              <button className="boton texto" type="button" onClick={() => setElegidos(conPreguntas)} disabled={temas.length === conPreguntas.length}>
+                Todos
               </button>
+              <button className="boton texto" type="button" onClick={() => setElegidos([])} disabled={temas.length === 0}>
+                Ninguno
+              </button>
+            </span>
+          </div>
+          <div className="lista-temas" role="group" aria-label="Temas">
+            {datos.temas.map((tema, indice) => (
+              <label className={tema.preguntas === 0 ? 'tema-check vacio' : 'tema-check'} key={tema.id}>
+                <input
+                  type="checkbox"
+                  checked={temas.includes(tema.id)}
+                  disabled={tema.preguntas === 0}
+                  onChange={() => alternar(tema.id)}
+                />
+                <span className="tema-numero">{indice + 1}</span>
+                <span className="tema-check-nombre">{tema.nombre}</span>
+                <span className="suave tema-check-cuenta">{tema.preguntas}</span>
+              </label>
             ))}
           </div>
           <p className="etiqueta">Preguntas</p>
@@ -126,9 +145,10 @@ export function Practicar({
           <label className="campo">
             <span>Cuántas preguntas</span>
             <input inputMode="numeric" value={cantidad} onChange={(evento) => setCantidad(evento.target.value)} />
+            <small className="suave">{cuenta(disponibles, 'pregunta disponible', 'preguntas disponibles')} con esta elección.</small>
           </label>
-          <button className="boton primario ancho" type="button" disabled={temas.length === 0} onClick={empezar}>
-            Empezar
+          <button className="boton primario ancho" type="button" disabled={disponibles === 0} onClick={empezar}>
+            Empezar · {Math.min(disponibles, Math.max(0, Math.floor(Number(cantidad)) || 0))} preguntas
           </button>
         </div>
       ) : null}

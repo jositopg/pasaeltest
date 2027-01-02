@@ -80,6 +80,14 @@ export function claveEnunciado(texto: string): string {
   return texto.trim().replace(/\s+/g, ' ').toLocaleLowerCase('es')
 }
 
+/**
+ * Identifica una pregunta dentro de su tema: el enunciado y sus opciones, sin importar el orden.
+ * Las bases oficiales repiten a veces el mismo enunciado con otras opciones, y son preguntas distintas.
+ */
+export function clavePregunta(enunciado: string, opciones: readonly string[]): string {
+  return [claveEnunciado(enunciado), ...opciones.map(claveEnunciado).sort()].join('\u0000')
+}
+
 export function letra(indice: number): string {
   return String.fromCharCode(65 + indice)
 }
